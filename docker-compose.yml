@@ -1,5 +1,7 @@
 services:
-  api:
+  # 两个独立进程(两个容器)共用同一个 SQLite 卷: 同一个库文件、同一个账本。
+  # 8000 打 api-1, 8001 打 api-2; 任一端都能看到对方已提交的入账结果。
+  api-1:
     build: .
     image: simu-transfer-api
     ports:
@@ -9,6 +11,22 @@ services:
       SIMU_SYMBOL: SIMU
       TRANSFER_FROM: A
       TRANSFER_TO: B
+      DB_BUSY_TIMEOUT: "5"
+    volumes:
+      - simu-data:/data
+    restart: unless-stopped
+
+  api-2:
+    build: .
+    image: simu-transfer-api
+    ports:
+      - "8001:8000"
+    environment:
+      DB_PATH: /data/simu.db
+      SIMU_SYMBOL: SIMU
+      TRANSFER_FROM: A
+      TRANSFER_TO: B
+      DB_BUSY_TIMEOUT: "5"
     volumes:
       - simu-data:/data
     restart: unless-stopped
